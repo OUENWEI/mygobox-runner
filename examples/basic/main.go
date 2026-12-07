@@ -1,14 +1,22 @@
 package main
 
 import (
+	"flag"
 	"fmt"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/OUENWEI/mygobox-runner"
 )
 
 func main() {
+	stdin := flag.String("stdin", "", "optional text sent to the workload")
+	flag.Parse()
+	if flag.NArg() != 1 {
+		fmt.Fprintln(os.Stderr, "usage: basic [-stdin text] /path/to/static-binary")
+		os.Exit(2)
+	}
 	r, err := runner.New(
 		runner.WithTimeout(2*time.Second),
 		runner.WithMemoryLimitMB(64),
@@ -19,7 +27,8 @@ func main() {
 	}
 
 	res, err := r.Run(runner.Request{
-		Binary: os.Args[1],
+		Binary: flag.Arg(0),
+		Stdin:  strings.NewReader(*stdin),
 	})
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "run:", err)

@@ -45,6 +45,7 @@ Run the host program as root:
 
 ```bash
 sudo go run ./examples/basic /path/to/static-binary
+sudo go run ./examples/basic -stdin "hello" /path/to/static-binary
 ```
 
 ## Stdin and a read-only data file
