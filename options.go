@@ -6,19 +6,22 @@ import (
 )
 
 const (
-	defaultTimeout  = 2 * time.Second
-	defaultMemoryMB = 128
-	defaultOutputKB = 64
-	defaultPidLimit = 32
-	defaultCPUQuota = 100000
-	minTimeout      = 10 * time.Millisecond
-	maxTimeout      = time.Hour
-	minMemoryMB     = 16
-	maxMemoryMB     = 1 << 20
-	minOutputKB     = 1
-	maxOutputKB     = 1 << 20
-	minPidLimit     = 2
-	maxPidLimit     = 1024
+	defaultTimeout   = 2 * time.Second
+	defaultMemoryMB  = 128
+	defaultOutputKB  = 64
+	defaultPidLimit  = 32
+	defaultWorkDirKB = 1024
+	defaultCPUQuota  = 100000
+	minTimeout       = 10 * time.Millisecond
+	maxTimeout       = time.Hour
+	minMemoryMB      = 16
+	maxMemoryMB      = 1 << 20
+	minOutputKB      = 1
+	maxOutputKB      = 1 << 20
+	minPidLimit      = 2
+	maxPidLimit      = 1024
+	minWorkDirKB     = 1
+	maxWorkDirKB     = 1 << 20
 )
 
 // Option configures a Runner. Options are validated by New.
@@ -56,6 +59,15 @@ func WithPIDLimit(n uint64) Option {
 	}
 }
 
+// WithWorkDirLimitKB sets the total input/output cap for the optional /work
+// directory. The default is 1 MiB.
+func WithWorkDirLimitKB(kb int64) Option {
+	return func(r *Runner) error {
+		r.workDirKB = kb
+		return nil
+	}
+}
+
 func (r *Runner) validate() error {
 	if r.timeout < minTimeout || r.timeout > maxTimeout {
 		return fmt.Errorf("%w: timeout must be between %s and %s", ErrInvalidRequest, minTimeout, maxTimeout)
@@ -69,37 +81,57 @@ func (r *Runner) validate() error {
 	if r.pidLimit < minPidLimit || r.pidLimit > maxPidLimit {
 		return fmt.Errorf("%w: pid limit must be between %d and %d", ErrInvalidRequest, minPidLimit, maxPidLimit)
 	}
+	if r.workDirKB < minWorkDirKB || r.workDirKB > maxWorkDirKB {
+		return fmt.Errorf("%w: workdir limit must be between %d and %d KiB", ErrInvalidRequest, minWorkDirKB, maxWorkDirKB)
+	}
 	return nil
 }
 
-func (r *Runner) requestConfig(req Request) (time.Duration, int64, int64, uint64, error) {
-	timeout := r.timeout
+type limits struct {
+	timeout   time.Duration
+	memoryMB  int64
+	outputKB  int64
+	pidLimit  uint64
+	workDirKB int64
+}
+
+func (r *Runner) requestLimits(req Request) (limits, error) {
+	l := limits{
+		timeout:   r.timeout,
+		memoryMB:  r.memoryMB,
+		outputKB:  r.outputKB,
+		pidLimit:  r.pidLimit,
+		workDirKB: r.workDirKB,
+	}
 	if req.Timeout != 0 {
-		timeout = req.Timeout
+		l.timeout = req.Timeout
 	}
-	memory := r.memoryMB
 	if req.MemoryMB != 0 {
-		memory = req.MemoryMB
+		l.memoryMB = req.MemoryMB
 	}
-	output := r.outputKB
 	if req.MaxOutputKB != 0 {
-		output = req.MaxOutputKB
+		l.outputKB = req.MaxOutputKB
 	}
-	pid := r.pidLimit
 	if req.PidLimit != 0 {
-		pid = req.PidLimit
+		l.pidLimit = req.PidLimit
 	}
-	if timeout < minTimeout || timeout > maxTimeout {
-		return 0, 0, 0, 0, fmt.Errorf("%w: timeout must be between %s and %s", ErrInvalidRequest, minTimeout, maxTimeout)
+	if req.WorkDirLimitKB != 0 {
+		l.workDirKB = req.WorkDirLimitKB
 	}
-	if memory < minMemoryMB || memory > maxMemoryMB {
-		return 0, 0, 0, 0, fmt.Errorf("%w: memory must be between %d and %d MiB", ErrInvalidRequest, minMemoryMB, maxMemoryMB)
+	if l.timeout < minTimeout || l.timeout > maxTimeout {
+		return limits{}, fmt.Errorf("%w: timeout must be between %s and %s", ErrInvalidRequest, minTimeout, maxTimeout)
 	}
-	if output < minOutputKB || output > maxOutputKB {
-		return 0, 0, 0, 0, fmt.Errorf("%w: output limit must be between %d and %d KiB", ErrInvalidRequest, minOutputKB, maxOutputKB)
+	if l.memoryMB < minMemoryMB || l.memoryMB > maxMemoryMB {
+		return limits{}, fmt.Errorf("%w: memory must be between %d and %d MiB", ErrInvalidRequest, minMemoryMB, maxMemoryMB)
 	}
-	if pid < minPidLimit || pid > maxPidLimit {
-		return 0, 0, 0, 0, fmt.Errorf("%w: pid limit must be between %d and %d", ErrInvalidRequest, minPidLimit, maxPidLimit)
+	if l.outputKB < minOutputKB || l.outputKB > maxOutputKB {
+		return limits{}, fmt.Errorf("%w: output limit must be between %d and %d KiB", ErrInvalidRequest, minOutputKB, maxOutputKB)
 	}
-	return timeout, memory, output, pid, nil
+	if l.pidLimit < minPidLimit || l.pidLimit > maxPidLimit {
+		return limits{}, fmt.Errorf("%w: pid limit must be between %d and %d", ErrInvalidRequest, minPidLimit, maxPidLimit)
+	}
+	if l.workDirKB < minWorkDirKB || l.workDirKB > maxWorkDirKB {
+		return limits{}, fmt.Errorf("%w: workdir limit must be between %d and %d KiB", ErrInvalidRequest, minWorkDirKB, maxWorkDirKB)
+	}
+	return l, nil
 }

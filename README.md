@@ -48,70 +48,69 @@ sudo go run ./examples/basic /path/to/static-binary
 sudo go run ./examples/basic -stdin "hello" /path/to/static-binary
 ```
 
-## Stdin and a read-only data file
+## Features
 
-```go
-res, err := r.Run(runner.Request{
-    Binary: "/path/to/static-binary",
-    Stdin:  strings.NewReader("hello\n"),
-    DataPath: "/path/to/input.txt", // exposed as /code.txt
-})
-```
-
-`DataPath` is one file, not a directory. A writable workdir is not part of
-this first API.
-
-## What it handles
-
-- unique cgroup/workspace names;
-- defaults for timeout, memory, output and pids;
+- argv passed to the workload;
 - stdin;
 - one optional read-only data file at `/code.txt`;
-- normalized verdicts;
-- wall-clock timing;
-- readable setup errors.
+- writable `/work` with seeded input files;
+- collected output files;
+- context cancellation;
+- optional network namespace keep;
+- normalized verdicts and wall-clock timing;
+- unique cgroup/workspace names;
+- safe defaults.
 
-## What it does not handle yet
+## Example with everything
 
-- passing argv to the workload;
-- writable workdir or output-file collection;
-- context cancellation (the core owns the process and timeout);
-- network access;
-- non-root operation.
+```go
+ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+defer cancel()
 
-These are deliberate omissions in the first API, not hidden behavior. A
-timeout is a `Result`, not an error; a missing binary or a non-root caller is
-an error with an actionable message.
+res, err := r.RunContext(ctx, runner.Request{
+    Binary:     "/path/to/static-binary",
+    Args:       []string{"alpha", "beta"},
+    Stdin:      strings.NewReader("from-stdin"),
+    WorkDir:    true,
+    InputFiles: map[string][]byte{"seed.txt": []byte("seed-data")},
+    // AllowNetwork: true, // default false: new netns, no external route
+})
+if err != nil {
+    // context.Canceled / context.DeadlineExceeded / setup errors
+    panic(err)
+}
+for name, data := range res.WorkDirFiles {
+    fmt.Println(name, string(data))
+}
+```
 
-## Requirements
-
-- Linux with namespaces and cgroup v2;
-- root;
-- a **static** Linux binary as the workload.
-
-A non-root `New` fails immediately with `ErrNotRoot` and the current euid.
+`WorkDir` is created at `/work` inside the sandbox. `InputFiles` keys are
+relative paths. `Result.WorkDirFiles` contains regular files left under
+`/work`, keyed by slash-separated relative path.
 
 ## Result
 
 ```go
 type Result struct {
-    Verdict  runner.Verdict
-    Stdout   []byte
-    Stderr   []byte
-    CPUTime  time.Duration
-    WallTime time.Duration
-    MemoryKB uint64
-    MaxRSSKB int64
+    Verdict      runner.Verdict
+    Stdout       []byte
+    Stderr       []byte
+    CPUTime      time.Duration
+    WallTime     time.Duration
+    MemoryKB     uint64
+    MaxRSSKB     int64
+    WorkDirFiles map[string][]byte
 }
 ```
 
-`Run` returns an error for invalid requests and setup failures. A workload that
-times out or crashes is a `Result`, not an error.
+A workload timeout, OOM, crash or cancellation is a `Result`, not a setup
+error. A cancelled context also returns `context.Canceled` /
+`context.DeadlineExceeded`.
 
 ## Verdicts
 
 ```text
-success | timeout | memory_limit | output_limit | runtime_error | system_error | unknown
+success | timeout | memory_limit | output_limit | canceled | runtime_error | system_error | unknown
 ```
 
 ## Limits and defaults
@@ -122,6 +121,17 @@ success | timeout | memory_limit | output_limit | runtime_error | system_error |
 | memory | 128 MiB | `Request.MemoryMB` |
 | output per stream | 64 KiB | `Request.MaxOutputKB` |
 | pids | 32 | `Request.PidLimit` |
+| workdir input/output | 1 MiB | `Request.WorkDirLimitKB` |
+
+## Current boundaries
+
+- Linux with namespaces and cgroup v2;
+- root;
+- a **static** Linux binary as the workload;
+- no HTTP/service layer;
+- no non-root mode yet.
+
+A non-root `New` fails immediately with `ErrNotRoot` and the current euid.
 
 ## License
 

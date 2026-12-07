@@ -1,5 +1,5 @@
-github.com/OUENWEI/mygobox v0.1.0 h1:bRiKXluYrxFh9KmAQnnq40a7A/AR4lhDqlRJ2Du+s3U=
-github.com/OUENWEI/mygobox v0.1.0/go.mod h1:eVWohR29dxCEZ23j+ibEGGuCs4z2/FdfA2XpQDEZcsk=
+github.com/OUENWEI/mygobox v0.2.0 h1:RUrFXD7536WJbe1+SH9vyOhM5sr2mGw/BEl/rYwKUCs=
+github.com/OUENWEI/mygobox v0.2.0/go.mod h1:eVWohR29dxCEZ23j+ibEGGuCs4z2/FdfA2XpQDEZcsk=
 github.com/davecgh/go-spew v1.1.1 h1:vj9j/u1bqnvCEfJOwUhtlOARqs3+rkHYY13jYWTU97c=
 github.com/davecgh/go-spew v1.1.1/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
 github.com/elastic/go-seccomp-bpf v1.6.0 h1:NYduiYxRJ0ZkIyQVwlSskcqPPSg6ynu5pK0/d7SQATs=
