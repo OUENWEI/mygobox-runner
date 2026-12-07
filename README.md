@@ -1,5 +1,7 @@
 # mygobox-runner
 
+**English** | [中文](README_zh.md)
+
 A small, opinionated Go API for running a static Linux binary inside
 [`mygobox`](https://github.com/OUENWEI/mygobox).
 
