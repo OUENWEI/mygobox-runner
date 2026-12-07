@@ -7,6 +7,11 @@ A small, opinionated Go API for running a static Linux binary inside
 
 The goal is a good first-run experience, not exposing every knob.
 
+## Related project
+
+- Core sandbox: [OUENWEI/mygobox](https://github.com/OUENWEI/mygobox)
+- Official high-level API: this repository
+
 ## Install
 
 ```bash

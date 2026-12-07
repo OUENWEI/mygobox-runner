@@ -11,6 +11,11 @@
 - 错误信息可行动；
 - 不隐藏“还没支持”的能力。
 
+## 相关项目
+
+- 核心沙盒：[OUENWEI/mygobox](https://github.com/OUENWEI/mygobox)
+- 官方高层 API：本仓库
+
 ## 安装
 
 ```bash
