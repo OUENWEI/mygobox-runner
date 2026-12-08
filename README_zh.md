@@ -9,7 +9,7 @@
 - 自动处理 cgroup、workspace、launcher 和清理；
 - 默认值合理；
 - 错误信息可行动；
-- 不隐藏“还没支持”的能力。
+- 执行层归执行层，HTTP 交给用户自己搭配 `net/http` 或 Gin。
 
 ## 相关项目
 
@@ -266,16 +266,21 @@ go vet ./...
 
 完整执行需要 root 和特权环境，不在普通单元测试中自动运行。
 
+## HTTP / Gin
+
+这个包是库，不是 HTTP 服务。
+
+HTTP 故意不在范围内：请搭配 `net/http`、Gin 或你现有的服务框架使用。runner 只负责执行和结果；路由、鉴权、中间件和部署属于你的 Web 层。
+
 ## 当前边界
 
 - Linux-only；
 - root-only；
 - workload 必须是静态 Linux 二进制；
-- 还没有 HTTP/service 层；
 - 还没有非 root 模式；
 - 不支持多租户队列/调度。
 
-这些是首版 API 的明确边界，不是隐藏行为。
+这些是首版 API 的明确边界。
 
 ## 许可
 

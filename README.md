@@ -130,12 +130,19 @@ success | timeout | memory_limit | output_limit | canceled | runtime_error | sys
 | pids | 32 | `Request.PidLimit` |
 | workdir input/output | 1 MiB | `Request.WorkDirLimitKB` |
 
+## HTTP / Gin
+
+This package is a library, not a server.
+
+HTTP is intentionally out of scope: pair it with `net/http`, Gin, or whatever
+your service already uses. The runner owns execution and results; routing,
+auth, middleware, and deployment belong to your web layer.
+
 ## Current boundaries
 
 - Linux with namespaces and cgroup v2;
 - root;
 - a **static** Linux binary as the workload;
-- no HTTP/service layer;
 - no non-root mode yet.
 
 A non-root `New` fails immediately with `ErrNotRoot` and the current euid.
